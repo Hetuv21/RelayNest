@@ -13,7 +13,7 @@
 <div class="card-heading"><div><span class="step">01 / CREATE</span><h2>Write your text</h2></div></div>
 <label class="sr-only" for="shareText">Text to share</label><textarea id="shareText" maxlength="10000" placeholder="Paste or type your message here…" spellcheck="true"></textarea>
 <div class="form-meta"><span>Text only · Maximum 10,000 characters</span><span id="charCount">0 / 10,000</span><span class="editor-tools"><button id="pasteText" type="button">Paste</button><button id="clearText" type="button">Clear</button></span></div><label class="expiry-select-label">EXPIRES IN <select aria-label="Share expiry" id="expiryMinutes"><option value="5">5 min</option><option value="10">10 min</option><option selected="" value="15">15 min</option></select><div aria-label="Expiry duration" class="expiry-options" role="group"><button data-min="5" type="button">5 min</button><button data-min="10" type="button">10 min</button><button aria-pressed="true" data-min="15" type="button">15 min</button></div></label>
-<label class="qr-toggle"><input id="includeQr" type="checkbox"/><span class="checkmark"></span><span><strong>Add an optional QR code</strong><small>QR opens this website; receiver enters the OTP manually.</small></span></label>
+
 <button class="primary" id="createBtn" type="button"><span>Generate access code</span><span aria-hidden="true">↗</span></button>
 <p class="privacy-note"><span>🔒</span> Share the website link and 8-digit OTP separately.</p>
 <div class="alert hidden" id="createError" role="alert"></div>
@@ -21,18 +21,18 @@
 <div class="card-heading"><div><span class="step">02 / SHARE</span><h2>Ready to receive.</h2></div><span class="live-badge"><i></i> ACTIVE</span></div>
 <div class="result-layout without-qr"><div class="qr-wrap hidden" id="qrWrap"><div class="qr-code" id="qrCode"><span>Preparing QR…</span></div><span>Website link only · Enter OTP after opening</span></div><div class="share-details">
 <label>Website link</label><div class="copy-row"><input aria-label="Website link to receive text" id="shareUrl" readonly=""/><button class="copy-btn" id="copyLink" type="button">Copy</button></div>
-<label class="otp-label">YOUR ACCESS CODE</label><div class="otp-box" id="shareOtp">--------</div><div class="result-actions"><button class="copy-btn" id="copyOtp" type="button">Copy code</button><button class="copy-btn" id="toggleQr" type="button">Show QR</button></div>
+<label class="otp-label">YOUR ACCESS CODE</label><div class="otp-box" id="shareOtp">--------</div><div class="result-actions"><button class="copy-btn" id="copyOtp" type="button">Copy code</button><button class="copy-btn" id="toggleQr" type="button">Show QR Code</button></div>
 <div class="expiry-line"><span class="pulse"></span><span id="expiryCountdown">Expires in 15:00</span></div>
 <div class="expiry-track"><i id="expiryProgress"></i></div><button class="text-button" id="newShare" type="button">Create another share</button>
 </div></div>
-<p class="privacy-note"><span>ℹ</span> Anyone with the OTP can read this text repeatedly until it expires.</p>
+<section class="edit-share"><div class="edit-heading"><strong>Shared message</strong><button class="copy-btn" id="editShare" type="button">Edit text</button></div><textarea id="editText" maxlength="10000" readonly aria-label="Shared message"></textarea><div id="editActions" class="result-actions hidden"><button class="copy-btn" id="cancelEdit" type="button">Cancel</button><button class="copy-btn" id="saveEdit" type="button">Save changes</button></div><p id="editStatus" role="status">Updates keep the same code and expiry.</p></section><p class="privacy-note"><span>ℹ</span> Anyone with the OTP can read this text repeatedly until it expires.</p>
 </section><section class="card redeem-card hidden" id="redeemPanel">
 <div class="card-heading"><div><span class="step">OPEN A SHARE</span><h2>Enter the access code</h2></div><span class="timer-badge">⌛ Reusable until expiry</span></div>
 <p class="redeem-hint">Enter the 8-digit code the sender shared with you.</p>
 <label class="sr-only" for="redeemOtp">Eight digit access code</label><input autocomplete="one-time-code" class="otp-input" id="redeemOtp" inputmode="numeric" maxlength="8" placeholder="00000000"/><div class="editor-tools receive-tools"><button id="pasteOtp" type="button">Paste code</button><button id="clearOtp" type="button">Clear</button></div>
 <button class="primary" id="redeemBtn" type="button"><span>Unlock text</span><span aria-hidden="true">→</span></button>
 <div class="alert hidden" id="redeemError" role="alert"></div>
-<div class="redeemed-text hidden" id="redeemedText"><div class="revealed-label"><span>✓</span> SHARED TEXT</div><pre id="revealedContent"></pre><button class="copy-btn" id="copyText" type="button">Copy text</button><button class="copy-btn" id="downloadText" type="button">Download TXT</button><p>This code remains usable until the share expires.</p></div>
+<div class="redeemed-text hidden" id="redeemedText"><div class="revealed-label"><span>✓</span> SHARED TEXT</div><pre id="revealedContent"></pre><div class="receiver-actions"><button class="copy-btn" id="copyText" type="button">Copy text</button><button class="copy-btn" id="downloadText" type="button">Download TXT</button></div><p>This code remains usable until the share expires.</p></div>
 </section></div></div>
 
 

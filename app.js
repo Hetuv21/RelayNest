@@ -7,6 +7,7 @@
   const readyWaiters = [];
   let bridgeTarget = null, bridgeOrigin = null, countdownTimer;
   let bridgeReady = false;
+  let editToken = null, savedText = "", expiresAt = 0;
   let readyTimer;
   const clientKey = 'cth_share_client_id';
   let clientId = localStorage.getItem(clientKey);
@@ -75,9 +76,9 @@
       const receiveUrl = new URL(location.href); receiveUrl.search = ''; receiveUrl.hash = '';
       receiveUrl.searchParams.set('receive', '1');
       $('shareUrl').value = receiveUrl.href; $('shareOtp').replaceChildren(...String(result.otp).split('').map(d=>{const e=document.createElement('span');e.textContent=d;return e})); $('shareOtp').dataset.ready = '1';
-      const wantQr = $('includeQr').checked;
+      const wantQr = false; editToken = result.editToken; savedText = $('shareText').value; expiresAt = result.expiresAt; $('editText').value = savedText; $('editText').readOnly = true; $('editActions').classList.add('hidden'); $('editShare').disabled = !editToken; $('editStatus').textContent = editToken ? 'Updates keep the same code and expiry.' : 'Update the share backend to enable editing.';
       $('qrWrap').classList.toggle('hidden', !wantQr); $('resultPanel').querySelector('.result-layout').classList.toggle('without-qr', !wantQr);
-      $('createPanel').classList.add('hidden'); $('copyOtp').disabled=false; $('toggleQr').disabled=false; $('toggleQr').textContent=wantQr?'Hide QR':'Show QR'; $('resultPanel').classList.remove('hidden'); $('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('createPanel').classList.add('hidden'); $('copyOtp').disabled=false; $('toggleQr').disabled=false; $('toggleQr').textContent=wantQr?'Hide QR Code':'Show QR Code'; $('resultPanel').classList.remove('hidden'); $('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (wantQr) drawQr(receiveUrl.href); startCountdown(result.expiresAt);
     } catch (error) { showError('createError', error.message); }
     finally { button.disabled = false; button.querySelector('span').textContent = 'Generate access code'; }
@@ -86,7 +87,10 @@
     try { await navigator.clipboard.writeText($('shareUrl').value); $('copyLink').textContent = 'Copied!'; setTimeout(() => $('copyLink').textContent = 'Copy', 1500); }
     catch (_) { $('shareUrl').select(); document.execCommand('copy'); $('copyLink').textContent = 'Copied!'; }
   });
-  $('newShare').addEventListener('click', () => { $('resultPanel').classList.add('hidden'); delete $('shareOtp').dataset.ready; $('createPanel').classList.remove('hidden'); $('shareText').value = ''; $('charCount').textContent = '0 / 10,000'; $('shareText').focus(); });
+  $('editShare').onclick = () => { $('editText').readOnly = false; $('editActions').classList.remove('hidden'); $('editText').focus(); };
+  $('cancelEdit').onclick = () => { $('editText').value = savedText; $('editText').readOnly = true; $('editActions').classList.add('hidden'); };
+  $('saveEdit').onclick = async () => { const value = $('editText').value; if (!value.trim() || Date.now() >= expiresAt) { $('editStatus').textContent = 'Enter text before the share expires.'; return; } const token = editToken; $('saveEdit').disabled = true; $('cancelEdit').disabled = true; $('editText').readOnly = true; $('newShare').disabled = true; try { await rpc('updateShare', [token, value]); savedText = value; $('editActions').classList.add('hidden'); $('editStatus').textContent = 'Updated. Receiver can refresh using the same code.'; } catch(e) { $('editStatus').textContent = e.message; $('editText').readOnly = false; } finally { $('saveEdit').disabled = false; $('cancelEdit').disabled = false; $('newShare').disabled = false; } };
+  $('newShare').addEventListener('click', () => { clearInterval(countdownTimer); editToken = null; $('resultPanel').classList.add('hidden'); delete $('shareOtp').dataset.ready; $('createPanel').classList.remove('hidden'); $('shareText').value = ''; $('charCount').textContent = '0 / 10,000'; $('shareText').focus(); });
   const query = new URLSearchParams(location.search);
   if (query.has('receive')) setMode('receive');
   $('redeemBtn').addEventListener('click', async () => {
@@ -97,12 +101,12 @@
     } catch (error) { showError('redeemError', error.message); button.disabled = false; }
     finally { button.disabled=false; if (!$('redeemBtn').classList.contains('hidden')) button.querySelector('span').textContent = $('redeemedText').classList.contains('hidden') ? 'Unlock text' : 'Refresh text'; }
   });
-  $('redeemOtp').addEventListener('input', () => $('redeemOtp').value = $('redeemOtp').value.replace(/\D/g, '').slice(0, 8));
+  $('redeemOtp').addEventListener('input', () => { $('redeemOtp').value = $('redeemOtp').value.replace(/\D/g, '').slice(0, 8); $('redeemedText').classList.add('hidden'); $('revealedContent').textContent=''; $('redeemBtn').querySelector('span').textContent='Unlock text'; });
   $('redeemOtp').addEventListener('keydown', event => { if (event.key === 'Enter') $('redeemBtn').click(); });
 
   for(const [id,source] of [['copyOtp','shareOtp'],['copyText','revealedContent']]) $(id).addEventListener('click',async()=>{try{await navigator.clipboard.writeText($(source).textContent);$(id).textContent='Copied!';setTimeout(()=>$(id).textContent=id==='copyOtp'?'Copy code':'Copy text',1500)}catch{showError(id==='copyOtp'?'createError':'redeemError','Copy unavailable. Select and copy manually.')}});
   window.addEventListener('offline',()=> $('connectionState').textContent='Offline');window.addEventListener('online',()=> $('connectionState').textContent=bridgeReady?'Service connected':'Connecting…');
-  $('toggleQr').onclick=()=>{const hidden=$('qrWrap').classList.toggle('hidden');$('toggleQr').textContent=hidden?'Show QR':'Hide QR';$('resultPanel').querySelector('.result-layout').classList.toggle('without-qr',hidden);if(!hidden)drawQr($('shareUrl').value);};
+  $('toggleQr').onclick=()=>{const hidden=$('qrWrap').classList.toggle('hidden');$('toggleQr').textContent=hidden?'Show QR Code':'Hide QR Code';$('resultPanel').querySelector('.result-layout').classList.toggle('without-qr',hidden);if(!hidden)drawQr($('shareUrl').value);};
   function drawQr(value) {
     const box = $('qrCode'); box.innerHTML = '<span>Loading QR code…</span>';
     if (window.QRCode) { box.innerHTML = ''; new QRCode(box, { text: value, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.M }); return; }
@@ -111,7 +115,7 @@
     script.onerror = () => { box.innerHTML = '<span>QR unavailable<br>Copy the share link</span>'; }; document.head.appendChild(script);
   }
   function startCountdown(expiresAt) {
-    const total=Math.max(1,expiresAt-Date.now()); const update = () => { const left = Math.max(0, expiresAt - Date.now()); const mins = String(Math.floor(left / 60000)).padStart(2, '0'); const secs = String(Math.floor(left % 60000 / 1000)).padStart(2, '0'); $('expiryCountdown').textContent = left ? `Expires in ${mins}:${secs}` : 'Share expired'; $('expiryProgress').style.width=(100*left/total)+'%'; if (!left) {clearInterval(countdownTimer); $('copyOtp').disabled=true; $('toggleQr').disabled=true; $('qrWrap').classList.add('hidden');} };
+    const total=Math.max(1,expiresAt-Date.now()); const update = () => { const left = Math.max(0, expiresAt - Date.now()); const mins = String(Math.floor(left / 60000)).padStart(2, '0'); const secs = String(Math.floor(left % 60000 / 1000)).padStart(2, '0'); $('expiryCountdown').textContent = left ? `Expires in ${mins}:${secs}` : 'Share expired'; $('expiryProgress').style.width=(100*left/total)+'%'; if (!left) {clearInterval(countdownTimer); $('editShare').disabled=true; $('editText').readOnly=true; $('editActions').classList.add('hidden'); $('copyOtp').disabled=true; $('toggleQr').disabled=true; $('qrWrap').classList.add('hidden');} };
     clearInterval(countdownTimer); countdownTimer = setInterval(update, 1000); update();
   }
   function showError(id, message) { const box = $(id); box.textContent = message; box.classList.remove('hidden'); }
